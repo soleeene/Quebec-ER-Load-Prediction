@@ -107,6 +107,19 @@ This service needs authentification.
 
 In case this service is not satisfactory enough, the use of the HERE platform could be invastigated [doc](https://docs.here.com/traffic-api/docs/introduction-to-here-traffic-api-v7).
 
+# TomTom traffic snapshot Lambda
+
+Each run writes 6 JSON files to `s3://$BUCKET/raw/traffic/date=YYYY-MM-DD/hour=HH/` (UTC):
+
+| File | Content |
+|---|---|
+| `incidents_montreal.json`, `incidents_quebec_city.json` | Raw TomTom response: `{"incidents": [{type, geometry, properties{iconCategory, magnitudeOfDelay, events, startTime, endTime, delay}}]}` |
+| `flow_montreal_chum.json`, `flow_montreal_jewish_general.json`, `flow_quebec_chul.json`, `flow_quebec_enfant_jesus.json` | `{"point": "<name>", "data": <TomTom flowSegmentData: speeds, travel times, confidence, coordinates>}` |
+
+Returns: `{"statusCode": 200, "saved": ["<the 6 S3 keys>"]}`
+
+Notes: reruns within the same hour overwrite files; any API/S3 error raises, so a failed run may leave partial output.
+
 ## Meteorological data
 [API doc](https://open-meteo.com/en/docs)
 Open-meteo is a service that offers meteo data given a latitude and longitude. One endpoint offers current data and another one offers historical data. Many measurements are retrievable (tmeperature, precipitations, snowfall, windspeed, humidity, ...).
