@@ -9,7 +9,7 @@ Filtering to Québec holidays happens later, in the processing step.
 
 Environment variables:
     BUCKET  S3 bucket name (required)
-    YEARS   Comma-separated years (default "2026,2027")
+    YEARS   Comma-separated years (default "2025,2026,2027")
 """
 import json
 import logging
@@ -56,5 +56,5 @@ def lambda_handler(event, context):
     """Entry point: run once manually with the test event {}."""
     import boto3  # imported here so the logic can be tested without boto3
 
-    years = [int(y) for y in os.environ.get("YEARS", "2026,2027").split(",")]
+    years = [int(y) for y in os.environ.get("YEARS", "2025,2026,2027").split(",")]
     return ingest(boto3.client("s3"), os.environ["BUCKET"], years)

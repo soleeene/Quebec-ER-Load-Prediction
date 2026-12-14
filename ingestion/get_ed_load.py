@@ -6,8 +6,8 @@ Runtime: Python 3.12+ (stdlib + boto3 only, no packaging needed)
 Trigger: EventBridge schedule `rate(1 hour)`
 
 Env vars:
-  S3_BUCKET        (required)
-  S3_PREFIX        default "er-load"
+  S3_BUCKET        default "dwdl-quebec-ed-load"
+  S3_PREFIX        default "raw/ed-load"
   HISTORY_HOUR_UTC default "3"   -> full history refresh once a day at this UTC hour
   FORCE_HISTORY    default "0"   -> "1" forces a history refresh on every run
   MAX_WORKERS      default "10"
@@ -17,7 +17,7 @@ Data source: MSSS (Quebec health ministry) open data, CC-BY 4.0 — cite MSSS if
 S3 layout:
   {prefix}/facilities/facilities.json
   {prefix}/now/year=YYYY/month=MM/day=DD/hour=HH/now.jsonl.gz
-  {prefix}/history/facility_id={id}/history.jsonl.gz   (full history, overwritten)
+  {prefix}/history/facility_id={id}/history-{fetched_at}.jsonl.gz   (one version per refresh)
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ import boto3
 from botocore.exceptions import ClientError
 
 BASE_URL = "https://sante.handled.tools/api"
-S3_BUCKET = os.environ.get("S3_BUCKET", "")
-S3_PREFIX = os.environ.get("S3_PREFIX", "er-load").strip("/")
+S3_BUCKET = os.environ.get("S3_BUCKET", "dwdl-quebec-ed-load")
+S3_PREFIX = os.environ.get("S3_PREFIX", "raw/ed-load").strip("/")
 HISTORY_HOUR_UTC = int(os.environ.get("HISTORY_HOUR_UTC", "3"))
 FORCE_HISTORY = os.environ.get("FORCE_HISTORY", "0") == "1"
 MAX_WORKERS = int(os.environ.get("MAX_WORKERS", "10"))
@@ -121,18 +121,29 @@ def _exists(key: str) -> bool:
         raise
 
 
+def _prefix_has_objects(prefix: str) -> bool:
+    resp = s3.list_objects_v2(Bucket=S3_BUCKET, Prefix=prefix, MaxKeys=1)
+    return resp.get("KeyCount", 0) > 0
+
+
 # --------------------------------------------------------------------------- #
 # Jobs
 # --------------------------------------------------------------------------- #
-def _history_key(facility_id: str) -> str:
-    return _key("history", f"facility_id={facility_id}", "history.jsonl.gz")
+def _history_prefix(facility_id: str) -> str:
+    return _key("history", f"facility_id={facility_id}") + "/"
 
 
-def _fetch_and_store_history(facility_id: str) -> int:
+def _history_key(facility_id: str, fetched_at: str) -> str:
+    # Keep the timestamp S3-key friendly (no colons).
+    stamp = fetched_at.replace("+00:00", "Z").replace(":", "")
+    return _key("history", f"facility_id={facility_id}", f"history-{stamp}.jsonl.gz")
+
+
+def _fetch_and_store_history(facility_id: str, fetched_at: str) -> int:
     rows = get_facility_history(facility_id)
     for r in rows:
         r.setdefault("facility_id", facility_id)
-    _put_jsonl_gz(_history_key(facility_id), rows)
+    _put_jsonl_gz(_history_key(facility_id, fetched_at), rows)
     return len(rows)
 
 
@@ -169,12 +180,12 @@ def lambda_handler(event, context):
     # 3. Full history: daily refresh + backfill for any facility never stored
     ids = [str(f["id"]) for f in facilities if f.get("id") is not None]
     refresh_all = FORCE_HISTORY or now.hour == HISTORY_HOUR_UTC
-    todo = ids if refresh_all else [i for i in ids if not _exists(_history_key(i))]
+    todo = ids if refresh_all else [i for i in ids if not _prefix_has_objects(_history_prefix(i))]
 
     ok, failed, total_rows = 0, [], 0
     if todo:
         with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-            futures = {pool.submit(_fetch_and_store_history, i): i for i in todo}
+            futures = {pool.submit(_fetch_and_store_history, i, fetched_at): i for i in todo}
             for fut in as_completed(futures):
                 fid = futures[fut]
                 try:
