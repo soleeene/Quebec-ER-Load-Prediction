@@ -1,0 +1,13 @@
+"event_type","hours_after","n_ed_days","diff_pct_points","ci_low","ci_high"
+heavy_congestion,1,834,-0.03,-0.41,0.35
+heavy_congestion,2,834,-0.10,-0.72,0.52
+heavy_congestion,3,832,-0.06,-0.83,0.70
+heavy_congestion,4,833,-0.04,-0.90,0.82
+heavy_congestion,5,831,0.17,-0.81,1.14
+heavy_congestion,6,830,0.41,-0.66,1.48
+low_speed,1,69,0.18,-1.14,1.49
+low_speed,2,69,1.15,-0.80,3.10
+low_speed,3,69,1.26,-1.28,3.79
+low_speed,4,69,2.47,-0.92,5.86
+low_speed,5,69,1.86,-2.06,5.79
+low_speed,6,67,1.62,-3.19,6.43

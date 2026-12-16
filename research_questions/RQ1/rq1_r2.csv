@@ -1,0 +1,17 @@
+model,view,r2,r2_drop
+hour of day alone,within_ed,0.0223,
+weekday alone,within_ed,0.0394,
+holiday alone,within_ed,0.0,
+temperature alone,within_ed,0.0057,
+snowfall alone,within_ed,0.0,
+all factors,within_ed,0.0745,
+all minus hour of day,within_ed,0.0458,0.0287
+all minus weekday,within_ed,0.0346,0.0399
+all minus holiday,within_ed,0.0745,0.0
+all minus temperature,within_ed,0.0614,0.0131
+all minus snowfall,within_ed,0.0745,0.0
+hour of day per ED,within_ed,0.0979,
+weekday per ED,within_ed,0.067,
+hour of week per ED,within_ed,0.1959,
+ED baseline only,with_ed_baseline,0.7658,
+ED baseline + all factors,with_ed_baseline,0.7833,
