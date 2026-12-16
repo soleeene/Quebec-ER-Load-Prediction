@@ -1,0 +1,51 @@
+horizon_h,experiment,model,mae,n_train,n_test,vs_seasonal_naive_pct,vs_M1_pct
+1,A,seasonal naive (same hour last week),24.04,0,5226,0.0,-210.3
+1,A,persistence (value at t),7.8,0,5226,67.6,-0.7
+1,B,seasonal naive (same hour last week),24.04,0,5226,0.0,-208.1
+1,B,persistence (value at t),7.8,0,5226,67.6,0.0
+1,A,M1 recent load + calendar,7.75,84304,5226,67.8,0.0
+1,A,M2 + weather,7.76,84304,5226,67.7,-0.2
+1,A,M3 + weather + virus,7.79,84304,5226,67.6,-0.5
+1,B,M1 recent load + calendar,7.8,15090,5226,67.5,0.0
+1,B,M3 + weather + virus,7.84,15090,5226,67.4,-0.5
+1,B,M4 + weather + virus + traffic,7.86,15090,5226,67.3,-0.7
+3,A,seasonal naive (same hour last week),24.31,0,4557,0.0,-93.2
+3,A,persistence (value at t),14.49,0,4557,40.4,-15.1
+3,B,seasonal naive (same hour last week),24.31,0,4557,0.0,-86.5
+3,B,persistence (value at t),14.49,0,4557,40.4,-11.1
+3,A,M1 recent load + calendar,12.58,83828,4557,48.2,0.0
+3,A,M2 + weather,12.57,83828,4557,48.3,0.1
+3,A,M3 + weather + virus,12.58,83828,4557,48.3,0.0
+3,B,M1 recent load + calendar,13.03,14773,4557,46.4,0.0
+3,B,M3 + weather + virus,13.23,14773,4557,45.6,-1.5
+3,B,M4 + weather + virus + traffic,13.17,14773,4557,45.8,-1.0
+6,A,seasonal naive (same hour last week),24.45,0,3603,0.0,-63.2
+6,A,persistence (value at t),19.65,0,3603,19.6,-31.2
+6,B,seasonal naive (same hour last week),24.45,0,3603,0.0,-53.9
+6,B,persistence (value at t),19.65,0,3603,19.6,-23.7
+6,A,M1 recent load + calendar,14.98,83349,3603,38.7,0.0
+6,A,M2 + weather,15.0,83349,3603,38.7,-0.1
+6,A,M3 + weather + virus,15.1,83349,3603,38.3,-0.8
+6,B,M1 recent load + calendar,15.89,14388,3603,35.0,0.0
+6,B,M3 + weather + virus,16.1,14388,3603,34.2,-1.3
+6,B,M4 + weather + virus + traffic,16.07,14388,3603,34.3,-1.1
+12,A,seasonal naive (same hour last week),23.2,0,2997,0.0,-57.3
+12,A,persistence (value at t),21.64,0,2997,6.7,-46.7
+12,B,seasonal naive (same hour last week),23.2,0,2997,0.0,-47.5
+12,B,persistence (value at t),21.64,0,2997,6.7,-37.6
+12,A,M1 recent load + calendar,14.75,82930,2997,36.4,0.0
+12,A,M2 + weather,14.79,82930,2997,36.2,-0.3
+12,A,M3 + weather + virus,14.98,82930,2997,35.4,-1.6
+12,B,M1 recent load + calendar,15.73,14100,2997,32.2,0.0
+12,B,M3 + weather + virus,17.14,14100,2997,26.1,-8.9
+12,B,M4 + weather + virus + traffic,16.84,14100,2997,27.4,-7.1
+24,A,seasonal naive (same hour last week),23.98,0,4975,0.0,-48.1
+24,A,persistence (value at t),20.52,0,4975,14.4,-26.8
+24,B,seasonal naive (same hour last week),23.98,0,4975,0.0,-39.0
+24,B,persistence (value at t),20.52,0,4975,14.4,-19.0
+24,A,M1 recent load + calendar,16.19,83221,4975,32.5,0.0
+24,A,M2 + weather,16.25,83221,4975,32.2,-0.4
+24,A,M3 + weather + virus,16.63,83221,4975,30.6,-2.7
+24,B,M1 recent load + calendar,17.25,14392,4975,28.0,0.0
+24,B,M3 + weather + virus,18.28,14392,4975,23.8,-6.0
+24,B,M4 + weather + virus + traffic,18.07,14392,4975,24.6,-4.8
