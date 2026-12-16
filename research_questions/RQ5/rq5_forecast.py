@@ -5,7 +5,7 @@ train/test split.
 
 Usage (from the repo root):
     .venv/bin/pip install scikit-learn
-    .venv/bin/python analysis/rq5_forecast.py
+    .venv/bin/python research_questions/RQ5/rq5_forecast.py
 
 Password: DB_PASSWORD in .env (same as the RQ1/RQ3 scripts), or typed in.
 
@@ -46,7 +46,7 @@ TRAFFIC_START = pd.Timestamp("2026-11-10 04:00", tz="UTC")
 CITIES = ("montreal", "quebec_city")
 
 Q_ED = """
-SELECT e.facility_id, f.city, f.region_code, e.hour_utc, e.occupancy_pct
+SELECT e.facility_id, f.facility_name, f.city, f.region_code, e.hour_utc, e.occupancy_pct
 FROM fact_ed_hourly e
 JOIN dim_facility f ON f.facility_id = e.facility_id
 WHERE f.city IN ('montreal', 'quebec_city')
@@ -78,11 +78,16 @@ TRAFFIC_VARS = ["incidents_5km", "accidents_5km", "jams_5km", "delay_5km_s", "fl
 # ---------------------------------------------------------------- loading
 
 def get_password():
-    env_file = os.path.join(HERE, "..", ".env")
-    if os.path.exists(env_file):
-        for line in open(env_file):
-            if line.startswith("DB_PASSWORD="):
-                os.environ.setdefault("DB_PASSWORD", line.split("=", 1)[1].strip().strip("'\""))
+    # look for a .env in this folder and up to three levels above (the repo root)
+    folder = HERE
+    for _ in range(4):
+        env_file = os.path.join(folder, ".env")
+        if os.path.exists(env_file):
+            for line in open(env_file):
+                if line.startswith("DB_PASSWORD="):
+                    os.environ.setdefault("DB_PASSWORD", line.split("=", 1)[1].strip().strip("'\""))
+            break
+        folder = os.path.dirname(folder)
     return (os.environ.get("DB_PASSWORD") or os.environ.get("DWDL_PASSWORD")
             or getpass.getpass("Warehouse password: "))
 
@@ -235,7 +240,7 @@ def fit_predict(train, test, features):
 
 
 def evaluate(p):
-    rows = []
+    rows, predictions = [], []
     for h in HORIZONS:
         df = dataset(p, h)
         df = df[df["y"].notna() & df["lag0"].notna()]
@@ -258,7 +263,19 @@ def evaluate(p):
             train = df[(df["t"] + horizon_hours) < SPLIT]
             if start is not None:
                 train = train[train["t"] >= start]
-            add(exp, name, fit_predict(train, test, feats), len(train))
+            pred = fit_predict(train, test, feats)
+            add(exp, name, pred, len(train))
+            if exp == "A" and name.startswith("M1"):
+                predictions.append(pd.DataFrame({
+                    "facility_id": [p["facs"][i] for i in test["facility"]],
+                    "origin_utc": test["t"].to_numpy(),
+                    "target_utc": (test["t"] + horizon_hours).to_numpy(),
+                    "horizon_h": h,
+                    "actual_occupancy_pct": test["y"].to_numpy(),
+                    "pred_m1": np.round(pred, 2),
+                    "pred_seasonal_naive": test["lag_T168"].to_numpy(),
+                    "pred_persistence": test["lag0"].to_numpy(),
+                }))
         print(f"  horizon {h:>2} h done ({len(test):,} test rows)")
 
     res = pd.DataFrame(rows)
@@ -268,7 +285,35 @@ def evaluate(p):
     res["vs_seasonal_naive_pct"] = [round(100 * (1 - m / naive[k]), 1) for m, k in zip(res["mae"], key)]
     res["vs_M1_pct"] = [round(100 * (1 - m / m1[k]), 1) for m, k in zip(res["mae"], key)]
     res["mae"] = res["mae"].round(2)
-    return res
+    return res, pd.concat(predictions, ignore_index=True)
+
+
+def latest_forecast(p, horizons=range(1, 25)):
+    """M1 trained on ALL data, forecasting the next 1-24 h from the latest hour in the data."""
+    origin = p["times"].max()
+    out = []
+    base = feature_sets(dataset(p, 1))[0][2]    # M1 features
+    for h in horizons:
+        df = dataset(p, h)
+        train = df[df["y"].notna() & df["lag0"].notna()]
+        now = df[(df["t"] == origin) & df["lag0"].notna()]
+        if now.empty:
+            continue
+        pred = fit_predict(train, now, base)
+        target = origin + pd.Timedelta(hours=h)
+        out.append(pd.DataFrame({
+            "facility_id": [p["facs"][i] for i in now["facility"]],
+            "origin_utc": origin,
+            "target_utc": target,
+            "target_local": target.tz_convert(TZ).tz_localize(None),
+            "horizon_h": h,
+            "predicted_occupancy_pct": np.round(pred, 1),
+        }))
+    fc = pd.concat(out, ignore_index=True)
+    names = p["info"][["facility_name", "city"]]
+    return fc.join(names, on="facility_id")[
+        ["facility_id", "facility_name", "city", "origin_utc", "target_utc",
+         "target_local", "horizon_h", "predicted_occupancy_pct"]]
 
 
 def main():
@@ -278,7 +323,7 @@ def main():
     print(f"Train before {SPLIT:%Y-%m-%d %H:%M} UTC, test after. Experiment B trains from "
           f"{TRAFFIC_START:%Y-%m-%d %H:%M} UTC.\n")
 
-    res = evaluate(p)
+    res, predictions = evaluate(p)
 
     for exp, title in [("A", "Experiment A - trained since August (no traffic)"),
                        ("B", "Experiment B - trained since 10 Nov (with traffic)")]:
@@ -293,7 +338,15 @@ def main():
 
     os.makedirs(OUT_DIR, exist_ok=True)
     res.to_csv(os.path.join(OUT_DIR, "rq5_mae.csv"), index=False)
-    print(f"\nSaved rq5_mae.csv to {OUT_DIR}")
+    predictions.to_csv(os.path.join(OUT_DIR, "rq5_test_predictions.csv"), index=False)
+
+    print("\nForecasting the next 24 h per ED with M1 trained on all data...")
+    fc = latest_forecast(p)
+    fc.to_csv(os.path.join(OUT_DIR, "rq5_latest_forecast.csv"), index=False)
+    print(f"  origin {fc['origin_utc'].iloc[0]:%Y-%m-%d %H:%M} UTC, {fc['facility_id'].nunique()} EDs, "
+          f"{len(fc):,} rows")
+
+    print(f"\nSaved rq5_mae.csv, rq5_test_predictions.csv and rq5_latest_forecast.csv to {OUT_DIR}")
 
 
 if __name__ == "__main__":
